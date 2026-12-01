@@ -1,5 +1,18 @@
 # 版本记录
 
+## 0.12.5（本仓库定制）
+
+版本号与上游 0.12.5 保持一致，只增加一层配对入口能力，移动协议 3 与 Session 格式 4 不变，App 无需改动。
+
+### 公网配对入口
+
+- 新增 `public` 配对方案：配置 `publicUrl` / `publicUrlFile` 后，管理面板默认选中「公网直连」，配对地址自动填入该 `wss://` 地址，二维码载荷的 `publicUrl` 与 `endpoints[0]` 同为此地址；未配置时行为与旧版本一致。
+- `GET /mgw/status` 新增 `pairingUrl`，返回固定公网入口；与会被 Quick Tunnel 覆盖的 `publicUrl` 区分，隧道重启不会改变 `pairingUrl`。
+- `POST /mgw/pair` 在 `pairingRoute` 为 `public` 且未显式传地址时使用固定入口；入口为空返回 `409`，不再静默回落到请求 Host。
+- 局域网入口保留：同一 Wi-Fi 下仍可在「连接方案」改选「局域网直连」。反代必须指向 DSH Web 端口 `3080` 的 `/ws/mobile`，不要指向只接受私网来源的 `3081`。
+- 修复 `test/auth.test.mjs` 遗漏 `session-pin-v1` 的能力断言（与运行时能力列表不一致的既有用例问题）。
+- 详见 [公网配对入口](docs/public-pairing-entry.md)。
+
 ## 0.12.4
 
 版本准备日期为 2026 年 11 月 23 日，当前状态为待发布。适配 DSH 0.2.2-rc.5，需要 Node.js 24.9+。

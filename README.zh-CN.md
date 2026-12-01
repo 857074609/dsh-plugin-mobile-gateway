@@ -230,6 +230,17 @@ dsh web
 
 如果系统防火墙拦截连接，只允许私有网络访问 TCP `3081`。不要把 3081 开放到公网。
 
+## 公网配对入口（固定 wss:// 地址）
+
+如果网关所在主机已有稳定的公网入口，可把配对默认地址固定为公网 `wss://`，扫码即走公网直连，不再依赖手机与主机同网。
+
+1. 准备一条只放行 `/ws/mobile` 的 TLS 反向代理，见 [公网配对入口](docs/public-pairing-entry.md)。
+2. 配置 `publicUrl`（或 `publicUrlFile`，默认读取 `/etc/dsh-mobile-gateway/public-url`）为该 `wss://` 地址。
+3. 重启后“连接与配对 → 连接方案”会默认选中「公网直连」，配对地址自动填入该地址；`GET /mgw/status` 的 `pairingUrl` 返回同一条地址，`pairingRoute` 为 `public`。
+4. 局域网入口仍保留，可在同一 Wi-Fi 下改选「局域网直连」作为备用。
+
+反代必须指向 DSH Web 端口（默认 `3080` 的 `/ws/mobile`），不要指向局域网监听器 `3081`：后者只接受私网来源，公网转发会被拒绝。
+
 ## Linux 服务器公网 IP 配对
 
 > [!NOTE]

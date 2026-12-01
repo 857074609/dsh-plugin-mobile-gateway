@@ -231,6 +231,43 @@ test('switching connection modes fills the matching address and pairs with it', 
   await act(async () => root.unmount())
 })
 
+test('a fixed public entry is the default route and fills the QR address', async () => {
+  const entry = 'wss://gw.example.com:8888/ws/mobile'
+  const lan = 'ws://10.23.45.67:3081/ws/mobile'
+  const api = loadPanel('zh', { pairingRoute: 'public', pairingUrl: entry, publicUrl: entry })
+  let root
+  await act(async () => { root = create(React.createElement(api.DevicePanel)) })
+  try {
+    const input = () => root.root.findByProps({ id: 'mgw-pairing-url' })
+    const select = root.root.findAllByType(api.GatewaySelect).find(node => node.props['aria-label'] === '连接方案')
+    assert.equal(select.props.value, 'public')
+    assert.equal(input().props.value, entry)
+    const options = select.props.children.flat().filter(Boolean).map(option => option.props.value)
+    assert.deepEqual(options.slice(0, 2), ['public', 'lan'])
+    await act(async () => actionButton(root, 'pair').props.onClick())
+    assert.equal(JSON.parse(api.calls.filter(call => call.url === '/mgw/pair').at(-1).options.body).publicUrl, entry)
+    await act(async () => select.props.onChange({ target: { value: 'lan' } }))
+    assert.equal(input().props.value, lan)
+    await act(async () => select.props.onChange({ target: { value: 'public' } }))
+    assert.equal(input().props.value, entry)
+    assert.equal(JSON.parse(api.calls.filter(call => call.url === '/mgw/connection').at(-1).options.body).route, 'public')
+  } finally {
+    if (root) await act(async () => root.unmount())
+  }
+})
+
+test('the public route only appears when the gateway configured a fixed entry', async () => {
+  const api = loadPanel('zh', {})
+  let root
+  await act(async () => { root = create(React.createElement(api.DevicePanel)) })
+  try {
+    const select = root.root.findAllByType(api.GatewaySelect).find(node => node.props['aria-label'] === '连接方案')
+    assert.equal(select.props.children.flat().filter(Boolean).some(option => option.props.value === 'public'), false)
+  } finally {
+    if (root) await act(async () => root.unmount())
+  }
+})
+
 test('unavailable mode addresses stay empty rather than reuse another network', async () => {
   const tail = 'ws://100.64.0.10:3081/ws/mobile'
   const api = loadPanel('zh', {

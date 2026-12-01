@@ -208,7 +208,9 @@ For the DSH computer and mobile device on the same mutually reachable LAN.
 1. Open Mobile Devices in WebUI.
 2. Set Gateway Mode to Persistent, or Temporary for short pairing sessions.
 3. Leave Device Authentication enabled.
-4. Choose Direct LAN under Pairing Connection Method and verify `ws://<电脑局域网 IP>:3081/ws/mobile`. Cloudflare Tunnel can remain enabled. The adjacent help icon explains available routes for this environment and suggests scenarios without changing the selection.
+4. Choose Direct LAN under Pairing Connection Method and verify `ws://<电脑局域网 IP>:3081/ws/mobile`. Cloudflare Tunnel can remain enabled.
+
+**Fixed public entry.** When the host already has a stable public address, point pairing at it once: publish a TLS reverse proxy that forwards only `/ws/mobile` to the DSH web port (`3080`), set `publicUrl` (or `publicUrlFile`) to that `wss://` URL, and restart. The panel then defaults to **Public direct**, the pairing address is filled in automatically, and `GET /mgw/status` reports `pairingUrl` with `pairingRoute: "public"`. The LAN entry stays available as a fallback. Never point the proxy at the LAN listener (`3081`): it accepts private-network clients only. See [public pairing entry](docs/public-pairing-entry.md). The adjacent help icon explains available routes for this environment and suggests scenarios without changing the selection.
 5. Enter a device name and select Generate Pairing QR Code.
 6. Open device authentication in the mobile client and scan the QR code.
 7. Pairing is complete when the trusted device shows Online in WebUI.

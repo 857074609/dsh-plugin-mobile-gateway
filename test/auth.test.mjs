@@ -197,6 +197,10 @@ function expectRejected(url, options = {}) {
   const initialStatus = await (await fetch(`${base}/mgw/status`)).json()
   assert.equal(initialStatus.version, JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version)
   assert.equal(initialStatus.publicUrl, 'wss://203.0.113.10/ws/mobile')
+  // A configured public entry is the default pairing route: the phone scans a
+  // wss:// address instead of a LAN-only ws:// one.
+  assert.equal(initialStatus.pairingUrl, 'wss://203.0.113.10/ws/mobile')
+  assert.equal(initialStatus.pairingRoute, 'public')
   assert.equal(initialStatus.webPort, webServer.port)
   const helperStatus = await (await fetch(`${base}/mgw/public-setup`)).json()
   assert.equal(helperStatus.installed, false)
@@ -265,6 +269,34 @@ function expectRejected(url, options = {}) {
   assert.equal(enableAuthBody.disconnected, 1)
   await debugClosePromise
   assert.equal(await expectRejected(wsUrl), 401)
+
+  const publicRouteSave = await fetch(`${base}/mgw/connection`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: base },
+    body: JSON.stringify({ route: 'public' }),
+  })
+  assert.equal(publicRouteSave.status, 200)
+  assert.equal((await publicRouteSave.json()).pairingRoute, 'public')
+  const publicPair = await fetch(`${base}/mgw/pair`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: base },
+    body: JSON.stringify({ name: 'Public iPhone' }),
+  })
+  assert.equal(publicPair.status, 201)
+  const publicPairBody = await publicPair.json()
+  assert.equal(publicPairBody.payload.publicUrl, 'wss://203.0.113.10/ws/mobile')
+  assert.equal(publicPairBody.payload.endpoints[0], 'wss://203.0.113.10/ws/mobile')
+  // Without a usable fixed entry the public route refuses instead of silently
+  // falling back to the request Host.
+  fs.writeFileSync(publicUrlFile, '# no entry\n')
+  const missingEntry = await fetch(`${base}/mgw/pair`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: base },
+    body: JSON.stringify({ name: 'No entry' }),
+  })
+  assert.equal(missingEntry.status, 409)
+  assert.match((await missingEntry.json()).message, /public pairing entry/)
+  fs.writeFileSync(publicUrlFile, '# Managed by test\nwss://203.0.113.10/ws/mobile\n')
 
   const crossOrigin = await fetch(`${base}/mgw/pair`, {
     method: 'POST',
@@ -344,6 +376,7 @@ function expectRejected(url, options = {}) {
     'session-cancel',
     'queue-control',
     'session-archive',
+    'session-pin-v1',
     'session-rename',
     'file-downloads',
     'file-references-v1',
